@@ -1,0 +1,114 @@
+streamlit>=1.28.0
+requests>=2.31.0
+Pillow>=10.0.1
+pandas>=2.0.3
+plotly>=5.15.0
+httpx>=0.24.1
+# app.py
+from flask import Flask, render_template_string, request, jsonify
+import json
+import random
+import os
+
+app = Flask(__name__)
+
+HTML_TEMPLATE = '''
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مصنع الريلز الذكي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- شريط التنقل -->
+    <nav class="bg-gradient-to-r from-purple-600 to-blue-600 text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold flex items-center">
+                🎬 مصنع الريلز الذكي
+            </h1>
+            <div class="space-x-6">
+                <a href="#home" class="hover:text-yellow-300 transition duration-300">الرئيسية</a>
+                <a href="#create" class="hover:text-yellow-300 transition duration-300">إنشاء فيديو</a>
+                <a href="#platforms" class="hover:text-yellow-300 transition duration-300">المنصات</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- القسم الرئيسي -->
+    <section id="home" class="py-20 bg-gradient-to-br from-blue-50 to-purple-50">
+        <div class="container mx-auto text-center px-4">
+            <h2 class="text-5xl font-bold mb-6 bg-gradient-to-r from-red-500 to-teal-400 bg-clip-text text-transparent">
+                النشر التلقائي على جميع المنصات
+            </h2>
+            <p class="text-xl text-gray-600 mb-12 max-w-3xl mx-auto">
+                أنشئ فيديوهات ريلز مذهلة باستخدام الذكاء الاصطناعي وانشرها تلقائياً على YouTube، TikTok، Instagram وFacebook
+            </p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                <!-- بطاقة الميزة 1 -->
+                <div class="bg-white rounded-2xl shadow-xl p-8 transform hover:scale-105 transition duration-300">
+                    <div class="text-4xl mb-4">🤖</div>
+                    <h3 class="text-2xl font-bold mb-4 text-gray-800">ذكاء اصطناعي مجاني</h3>
+                    <p class="text-gray-600">توليد نصوص فيديو إبداعية بالعربية والإنجليزية باستخدام تقنيات الذكاء الاصطناعي المتقدمة</p>
+                </div>
+                
+                <!-- بطاقة الميزة 2 -->
+                <div class="bg-white rounded-2xl shadow-xl p-8 transform hover:scale-105 transition duration-300">
+                    <div class="text-4xl mb-4">🎬</div>
+                    <h3 class="text-2xl font-bold mb-4 text-gray-800">إنشاء فيديوهات تلقائي</h3>
+                    <p class="text-gray-600">تحويل النص إلى فيديو كامل مع خلفيات ملونة وتنسيق احترافي يناسب جميع المنصات</p>
+                </div>
+                
+                <!-- بطاقة الميزة 3 -->
+                <div class="bg-white rounded-2xl shadow-xl p-8 transform hover:scale-105 transition duration-300">
+                    <div class="text-4xl mb-4">🌐</div>
+                    <h3 class="text-2xl font-bold mb-4 text-gray-800">نشر تلقائي على المنصات</h3>
+                    <p class="text-gray-600">نشر مباشر على YouTube, Facebook, TikTok, Instagram بعد إنشاء الفيديو مباشرة</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- قسم إنشاء الفيديو -->
+    <section id="create" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <h2 class="text-4xl font-bold text-center mb-4 text-gray-800">🚀 إنشاء فيديو تلقائي</h2>
+            <p class="text-xl text-center text-gray-600 mb-12">أنشئ فيديو ريلز مذهل في دقائق</p>
+            
+            <div class="max-w-2xl mx-auto bg-gradient-to-br from-gray-50 to-blue-50 rounded-2xl shadow-2xl p-8">
+                <form id="videoForm" class="space-y-6">
+                    <div>
+                        <label class="block text-lg font-semibold text-gray-700 mb-3">موضوع الفيديو</label>
+                        <input type="text" id="topic" 
+                               class="w-full p-4 border-2 border-gray-300 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition duration-300"
+                               placeholder="مثال: الذكاء الاصطناعي في التعليم، نصائح التسويق الرقمي..."
+                               required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-lg font-semibold text-gray-700 mb-3">اللغة</label>
+                        <select id="language" class="w-full p-4 border-2 border-gray-300 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition duration-300">
+                            <option value="ar">العربية 🇸🇦</option>
+                            <option value="en">English 🇺🇸</option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" 
+                            class="w-full bg-gradient-to-r from-green-500 to-blue-600 hover:from-green-600 hover:to-blue-700 text-white text-lg font-bold py-4 px-6 rounded-xl transition duration-300 transform hover:scale-105 shadow-lg">
+                        🎬 إنشاء الفيديو تلقائياً
+                    </button>
+                </form>
+                
+                <div id="result" class="mt-8 hidden animate-fade-in">
+                    <div class="bg-gradient-to-r from-yellow-50 to-orange-50 border-l-4 border-yellow-500 p-6 rounded-xl">
+                        <h3 class="text-xl font-bold mb-4 text-gray-800 flex items-center">
+                            📝 النص المولد:
+                        </h3>
+                        <div id="generatedScript" class="text-gray-700 leading-relaxed text-lg"></div>
+                        <div class="mt-4 flex space-x-4 space-x-reverse">
+                            <button onclick="copyScript()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition duration-300">
+                                نسخ النص
+                            </button>
+                            <button onclick="createVideo()" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition duration-300">
